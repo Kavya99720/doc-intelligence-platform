@@ -7,3 +7,5 @@ data/sample_docs/*
 .pytest_cache/
 *.log
 data/uploads/*
+
+!data/sample_docs/sample_invoice.pdf

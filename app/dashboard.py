@@ -157,6 +157,13 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+st.markdown("""
+<div style="color: #8B96A5; font-size: 0.9rem; margin-bottom: 0.8rem;">
+    Upload an invoice PDF to see AI extraction in action, or
+    <a href="https://github.com/Kavya99720/doc-intelligence-platform/raw/main/data/sample_docs/sample_invoice.pdf" target="_blank" style="color: #2DD4BF;">download a sample invoice</a> to test with.
+</div>
+""", unsafe_allow_html=True)
+
 uploaded_file = st.file_uploader("Upload a PDF document", type=["pdf"], label_visibility="collapsed")
 
 if uploaded_file is not None:
