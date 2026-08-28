@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+streamlit
+pymupdf
+pytesseract
+pillow
+groq
+sqlalchemy
+psycopg2-binary
+alembic
+pydantic
+python-multipart
+pytest
+python-dotenv
