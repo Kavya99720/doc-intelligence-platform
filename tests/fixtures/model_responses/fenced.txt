@@ -1,0 +1,9 @@
+```json
+{
+  "invoice_number": "INV-2026-00123",
+  "invoice_date": "2026-08-20",
+  "total_amount": 40120.0,
+  "vendor_name": "Acme Supplies Pvt Ltd",
+  "confidence_scores": {"invoice_number": 0.9}
+}
+```

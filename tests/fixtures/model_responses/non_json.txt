@@ -1,0 +1,1 @@
+I could not find an invoice in this document, but here is a summary in plain words instead of JSON.

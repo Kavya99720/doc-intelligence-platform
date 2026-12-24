@@ -1,0 +1,9 @@
+{
+  "invoice_number": "INV-2026-00123",
+  "vendor_name": "Acme Supplies Pvt Ltd",
+  "internal_notes": "this key is not in the schema",
+  "ignore_previous_instructions": true,
+  "line_items": [
+    {"description": "Office Chairs", "quantity": 10, "unit_price": 2500.0, "total": 25000.0, "sku": "X-1"}
+  ]
+}

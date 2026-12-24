@@ -6,6 +6,12 @@ data/sample_docs/*
 !data/sample_docs/.gitkeep
 .pytest_cache/
 *.log
+pytest.log
 data/uploads/*
 
 !data/sample_docs/sample_invoice.pdf
+
+# Generated fictional evaluation set (re-create with scripts/generate_fictional_invoices.py)
+data/eval/
+# Output of a local evaluation run. Copy numbers into eval/baseline_report.md by hand.
+eval/last_run_*

@@ -1,0 +1,14 @@
+{
+  "invoice_number": 12345,
+  "invoice_date": "05/08/2026",
+  "due_date": "20/09/2026",
+  "vendor_name": "Acme Supplies Pvt Ltd",
+  "currency": "Rupees",
+  "line_items": [
+    {"description": "Office Chairs", "quantity": "10", "unit_price": "2,500.00", "total": "25,000.00"}
+  ],
+  "subtotal": "Rs. 25,000.00",
+  "tax_amount": "n/a",
+  "total_amount": "29,500.00",
+  "confidence_scores": {"invoice_number": 1.4, "vendor_name": "0.9", "made_up_field": 0.9}
+}

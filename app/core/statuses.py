@@ -1,0 +1,26 @@
+"""Status values used across the API, the database and the dashboard.
+
+Machine statuses (validation_status) are set by the pipeline.
+Review statuses (review_status) are set only by a human review.
+"""
+
+# Machine statuses
+APPROVED = "APPROVED"
+NEEDS_REVIEW = "NEEDS_REVIEW"
+REJECTED = "REJECTED"
+EXTRACTION_FAILED = "EXTRACTION_FAILED"
+
+VALIDATION_STATUSES = (APPROVED, NEEDS_REVIEW, REJECTED, EXTRACTION_FAILED)
+
+# Review statuses
+NOT_REVIEWED = "NOT_REVIEWED"
+REVIEWED_ACCEPTED = "REVIEWED_ACCEPTED"
+REVIEWED_CORRECTED = "REVIEWED_CORRECTED"
+REVIEWED_REJECTED = "REVIEWED_REJECTED"
+
+REVIEW_STATUSES = (
+    NOT_REVIEWED,
+    REVIEWED_ACCEPTED,
+    REVIEWED_CORRECTED,
+    REVIEWED_REJECTED,
+)
