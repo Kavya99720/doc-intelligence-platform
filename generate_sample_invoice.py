@@ -1,14 +1,17 @@
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
+"""Recreate the single fictional sample invoice (data/sample_docs/sample_invoice.pdf).
+
+For the larger fictional evaluation set use scripts/generate_fictional_invoices.py.
+This script uses PyMuPDF, which is already a project dependency.
+"""
+import pymupdf
+
 
 def generate_invoice(path="data/sample_docs/sample_invoice.pdf"):
-    c = canvas.Canvas(path, pagesize=A4)
-    width, height = A4
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=842)  # A4
 
-    c.setFont("Helvetica-Bold", 16)
-    c.drawString(50, height - 50, "INVOICE")
+    page.insert_text((50, 50), "INVOICE", fontsize=16, fontname="hebo")
 
-    c.setFont("Helvetica", 11)
     lines = [
         "Invoice Number: INV-2026-00123",
         "Invoice Date: 2026-08-20",
@@ -29,16 +32,19 @@ def generate_invoice(path="data/sample_docs/sample_invoice.pdf"):
         "Total Amount Due:                                40120.00",
         "",
         "Payment Terms: Net 30 days",
-        "Authorized Signature: ___________________"
+        "Authorized Signature: ___________________",
     ]
 
-    y = height - 90
+    y = 90
     for line in lines:
-        c.drawString(50, y, line)
-        y -= 20
+        if line:
+            page.insert_text((50, y), line, fontsize=11, fontname="helv")
+        y += 20
 
-    c.save()
+    doc.save(path)
+    doc.close()
     print(f"Sample invoice created at: {path}")
+
 
 if __name__ == "__main__":
     generate_invoice()

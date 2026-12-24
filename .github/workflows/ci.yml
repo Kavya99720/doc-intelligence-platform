@@ -1,0 +1,50 @@
+name: tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install Tesseract OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      # No secrets and no network are needed: the model is replaced by a fake
+      # and the database is in-memory SQLite.
+      - name: Run tests
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest | tee pytest.log
+
+      - name: Fail if any test was skipped
+        shell: bash
+        run: |
+          if grep -qiw "skipped" pytest.log; then
+            echo "A test was skipped. Every test must run in CI (is Tesseract installed?)."
+            grep -iw "skipped" pytest.log
+            exit 1
+          fi

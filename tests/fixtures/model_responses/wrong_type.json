@@ -1,0 +1,5 @@
+{
+  "invoice_number": "INV-2026-00123",
+  "total_amount": {"value": 40120, "unit": "rupees"},
+  "vendor_name": "Acme Supplies Pvt Ltd"
+}

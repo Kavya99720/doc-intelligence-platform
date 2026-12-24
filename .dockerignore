@@ -3,5 +3,9 @@ __pycache__/
 *.pyc
 .env
 .git/
+.github/
 .pytest_cache/
+pytest.log
 data/uploads/*
+data/eval/
+eval/last_run_*
