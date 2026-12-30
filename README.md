@@ -67,9 +67,38 @@ A document can be reviewed once (a second attempt gets `409`).
 | `POST /process-document` | upload one PDF (`file` form field) |
 | `GET /documents` | list; filters `status`, `review_status`, `queue=true`; `limit`, `offset` |
 | `GET /documents/{id}` | one document with text, data, validation and review info (404 if missing) |
+| `GET /documents/export.xlsx` | Excel workbook of all documents; same `status` and `review_status` filters as the list (`413` above 5000 documents) |
+| `GET /documents/{id}/summary.pdf` | one-page PDF summary of one document (`422` if extraction failed and nothing was corrected) |
 | `POST /documents/{id}/review` | `{"decision": "accept"\|"correct"\|"reject", "reviewed_by": "...", "notes": "...", "corrections": {...}}` |
 
 Errors are JSON `{"detail": ...}` with a matching status: `401` bad key, `404`, `409` already reviewed, `413` too large, `415` not a PDF, `422` unreadable/encrypted/too long/bad review, `502` model unavailable, `503` OCR unavailable, `504` time limit.
+
+## Exports
+
+The History page has two download buttons. The Excel button follows the page's two filters (all pages of the matches, not only the one on screen).
+
+- **Excel** (`invoices.xlsx`, openpyxl): an "Invoices" sheet (one row per invoice) and a "Line items" sheet (one row per line). Both sheets carry **Document ID** and **Invoice number**, so they can be joined on either.
+- **PDF**: a one-page summary of one invoice with its fields, line items, status, review status and warnings. If the line items or warnings do not fit on the page, the list is cut and a visible "+N more" line says so (the Excel file has everything).
+- **Which data**: the reviewer's `corrected_data` if there is one, otherwise the model's `extracted_data`. The "Data used" column (and the PDF header) says which.
+- **Money**: stored as integer minor units plus a currency code, turned into `Decimal` by integer scaling (no floats). In Excel an amount is a number cell with the right number of decimals for its currency. Excel keeps only 15 significant digits in a number, so a longer amount is written as exact text instead of a rounded number.
+- **Formulas**: invoice text is untrusted. Every text cell is written as a string, and any value that starts with `=`, `+`, `-`, `@`, a tab or a carriage return also gets the cell's quote-prefix style, so Excel shows it as text and never evaluates it. The value itself is unchanged (no added apostrophe). Genuine numbers, including negative ones, are not affected.
+- **The rupee sign**: the PDF built-in fonts have no ₹, so the PDF uses DejaVu Sans, bundled in `app/export/fonts/` with its licence (`LICENSE-DejaVu.txt`). If the font files are missing the PDF fails with a clear error instead of drawing empty boxes. Characters the font does not have (for example Chinese) will not render.
+- The reviewer name in both files is free text and not verified.
+
+### Batch export from a folder of PDFs
+
+```
+python -m scripts.batch_to_excel INPUT_FOLDER -o OUTPUT.xlsx [--sleep 2]
+```
+
+Runs every PDF directly inside the folder (subfolders are not searched) through the same pipeline as the API and writes one workbook with the same two sheets as above. Nothing is stored in the database; "Document ID" is just the row number in that batch.
+
+- It calls the real model, so it needs `GROQ_API_KEY`, and it uses OCR for scanned pages like the API does.
+- A file that fails is **not skipped**: it gets a row with status `ERROR` or `EXTRACTION_FAILED` and its error text. The exit code is then `1` (the workbook is still written); bad usage exits with `2`.
+- The Invoices sheet has the errors, the warnings and an "Unclear fields to check" column (the fields the rules flagged, such as a missing currency or a low confidence score). The same column is in the History page's Excel download.
+- `--sleep` (default 2 seconds) pauses between files to stay under Groq's rate limits. A rate-limited call is also retried with backoff (see above), but a long outage can still leave a file marked failed.
+- PDF text can never run as an Excel formula (same protection as above, including the file name).
+- **Limits of what was tested:** one run on the 15 fictional development invoices in `data/eval/dev` (written by `scripts/generate_fictional_invoices.py`). All 15 were processed and every value matched the answer files, including the two deliberately faulty invoices, which were reported as intended (one rejected for a wrong total, one flagged for a missing currency). That says nothing about real invoices, other layouts or large batches, and it was a single run. The automated tests use a fake model and never call the network.
 
 **Time limit.** Processing a document has an overall limit (`PROCESSING_TIMEOUT_SECONDS`). It is checked between pages and between the steps (OCR, model call, validation). It cannot interrupt a step that is already running, so **a single very slow page can still run until it finishes** (OCR has its own per-page timeout, and the model call has its own timeout).
 

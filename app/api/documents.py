@@ -5,7 +5,7 @@ import logging
 from datetime import datetime
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.logging import log_event
@@ -22,6 +22,9 @@ from app.core.statuses import (
 from app.db.database import get_db
 from app.db.models import ProcessedDocument
 from app.db.service import get_document, record_review
+from app.export.data import build_invoice_row
+from app.export.excel import workbook_bytes
+from app.export.pdf_summary import build_summary_pdf
 from app.extraction.normalize import apply_corrections
 from app.schemas.review_schema import ReviewRequest
 from app.validation.rules_engine import validate_invoice
@@ -29,6 +32,9 @@ from app.validation.rules_engine import validate_invoice
 logger = logging.getLogger("app.documents")
 
 router = APIRouter(dependencies=[Depends(require_api_key)])
+
+MAX_EXPORT_ROWS = 5000
+XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 ValidationStatusFilter = Literal["APPROVED", "NEEDS_REVIEW", "REJECTED", "EXTRACTION_FAILED"]
 ReviewStatusFilter = Literal[
@@ -80,6 +86,23 @@ def list_documents(
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ):
+    query = filtered_query(db, status, review_status, queue)
+    total = query.count()
+    rows = query.order_by(ProcessedDocument.id.desc()).offset(offset).limit(limit).all()
+    return {
+        "items": [summary(row) for row in rows],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+def filtered_query(
+    db: Session,
+    status: Optional[str],
+    review_status: Optional[str],
+    queue: bool = False,
+):
     query = db.query(ProcessedDocument)
     if status:
         query = query.filter(ProcessedDocument.validation_status == status)
@@ -90,14 +113,46 @@ def list_documents(
             ProcessedDocument.validation_status != APPROVED,
             ProcessedDocument.review_status == NOT_REVIEWED,
         )
-    total = query.count()
-    rows = query.order_by(ProcessedDocument.id.desc()).offset(offset).limit(limit).all()
-    return {
-        "items": [summary(row) for row in rows],
-        "total": total,
-        "limit": limit,
-        "offset": offset,
-    }
+    return query
+
+
+# Declared before /documents/{doc_id} so "export.xlsx" is never read as an id.
+@router.get("/documents/export.xlsx")
+def export_excel(
+    status: Optional[ValidationStatusFilter] = None,
+    review_status: Optional[ReviewStatusFilter] = None,
+    db: Session = Depends(get_db),
+):
+    """All documents matching the filters, in one workbook (newest first)."""
+    query = filtered_query(db, status, review_status)
+    if query.count() > MAX_EXPORT_ROWS:
+        raise HTTPException(
+            status_code=413,
+            detail=f"More than {MAX_EXPORT_ROWS} documents match. Narrow the filters.",
+        )
+    rows = query.order_by(ProcessedDocument.id.desc()).all()
+    log_event(logger, "export_excel", count=len(rows))
+    return Response(
+        content=workbook_bytes(rows),
+        media_type=XLSX_TYPE,
+        headers={"Content-Disposition": 'attachment; filename="invoices.xlsx"'},
+    )
+
+
+@router.get("/documents/{doc_id}/summary.pdf")
+def export_summary_pdf(doc_id: int, db: Session = Depends(get_db)):
+    doc = get_document(db, doc_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if doc.validation_status == EXTRACTION_FAILED and not doc.corrected_data:
+        raise HTTPException(
+            status_code=422, detail="There is no extracted data to summarize for this document."
+        )
+    return Response(
+        content=build_summary_pdf(build_invoice_row(doc)),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="invoice-{doc.id}-summary.pdf"'},
+    )
 
 
 @router.get("/documents/{doc_id}")

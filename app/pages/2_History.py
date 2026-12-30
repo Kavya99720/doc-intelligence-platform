@@ -7,6 +7,7 @@ import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
 from app.dashboard_common import (  # noqa: E402
+    api_download,
     api_request,
     display_value,
     format_money,
@@ -49,12 +50,36 @@ if not items:
 
 st.dataframe(pd.DataFrame(items), width="stretch", hide_index=True)
 
+# The Excel export follows the two filters above (all pages, not just this one).
+filter_params = {k: v for k, v in params.items() if k in ("status", "review_status")}
+excel = api_download("/documents/export.xlsx", params=filter_params)
+if excel.ok:
+    st.download_button(
+        "Download all matching documents as Excel",
+        data=excel.content,
+        file_name="invoices.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+else:
+    st.warning(f"Excel export is not available: {excel.message}")
+
 doc_id = st.selectbox("Open a document", [item["id"] for item in items])
 detail_result = api_request("GET", f"/documents/{doc_id}")
 if not detail_result.ok:
     st.error(detail_result.message)
     st.stop()
 doc = detail_result.data
+
+pdf = api_download(f"/documents/{doc_id}/summary.pdf")
+if pdf.ok:
+    st.download_button(
+        "Download PDF summary of this document",
+        data=pdf.content,
+        file_name=f"invoice-{doc_id}-summary.pdf",
+        mime="application/pdf",
+    )
+else:
+    st.caption(f"PDF summary not available: {pdf.message}")
 
 st.markdown(status_badge(doc["validation_status"]), unsafe_allow_html=True)
 st.write(

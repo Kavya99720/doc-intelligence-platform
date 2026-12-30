@@ -300,6 +300,28 @@ def api_request(method: str, path: str, **kwargs) -> ApiResult:
     return ApiResult(False, response.status_code, payload, _error_message(response))
 
 
+class DownloadResult(NamedTuple):
+    ok: bool
+    content: bytes  # the file ("" bytes when not ok)
+    message: str  # a safe, human-readable error ("" when ok)
+
+
+def api_download(path: str, **kwargs) -> DownloadResult:
+    """Fetch a file from the API. Never raises; never returns the API key."""
+    try:
+        response = requests.get(
+            api_base_url() + path,
+            headers=_api_headers(),
+            timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+            **kwargs,
+        )
+    except requests.RequestException:
+        return DownloadResult(False, b"", "Could not reach the API.")
+    if response.status_code == 200:
+        return DownloadResult(True, response.content, "")
+    return DownloadResult(False, b"", _error_message(response))
+
+
 # --------------------------------------------------------------------------
 # Escaping and formatting
 # --------------------------------------------------------------------------

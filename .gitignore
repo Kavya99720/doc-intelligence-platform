@@ -15,3 +15,6 @@ data/uploads/*
 data/eval/
 # Output of a local evaluation run. Copy numbers into eval/baseline_report.md by hand.
 eval/last_run_*
+
+# Generated spreadsheets (may contain extracted invoice data)
+*.xlsx
